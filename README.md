@@ -7,7 +7,6 @@ Vergelijk een reis op reistijd en kosten: auto vs. OV.
 ## Lokaal draaien
 
 ```bash
-cd ov-of-auto
 npm install
 npm run dev
 ```
@@ -41,5 +40,5 @@ Antwoorden krijgen een CDN-cache-header, zodat de gratis diensten zo min mogelij
 
 ## Deploy (Vercel)
 
-Importeer de repo in Vercel en zet **Root Directory** op `ov-of-auto`. Framework: Vite.
-Zet de NS-key als environment variable `NS_API_KEY` (nooit in de browser). Lokaal: `ov-of-auto/.env.local`.
+De repo is gekoppeld aan Vercel: elke push naar `main` gaat automatisch live op https://ov-of-auto.vercel.app.
+Zet de NS-key als environment variable `NS_API_KEY` (nooit in de browser). Lokaal: `.env.local`.
