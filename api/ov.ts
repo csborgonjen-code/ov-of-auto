@@ -33,6 +33,7 @@ type NsLeg = {
   origin: { name: string; plannedDateTime?: string; plannedTrack?: string };
   destination: { name: string; plannedDateTime?: string };
   plannedDurationInMinutes?: number;
+  distanceInMeters?: number;
 };
 
 type NsTrip = {
@@ -157,6 +158,7 @@ export async function GET(request: Request): Promise<Response> {
         arrival: l.destination.plannedDateTime ?? null,
         track: l.origin.plannedTrack ?? null,
         minutes: l.plannedDurationInMinutes ?? minutesBetween(l.origin.plannedDateTime, l.destination.plannedDateTime),
+        km: (l.distanceInMeters ?? 0) / 1000,
       }));
     const trainLegs = legs.filter((l) => l.kind !== 'lopen');
 

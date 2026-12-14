@@ -52,6 +52,7 @@ export type OvLeg = {
   arrival: string | null;
   track: string | null;
   minutes: number;
+  km: number;
 };
 
 export type OvTrip = {

@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { ArrowLeft, CarIcon, TrainIcon } from './Icons';
+import { ArrowLeft, CarIcon, ChevronDown, ExternalIcon, TrainIcon } from './Icons';
 import { carCost, fuelName } from '../lib/car';
 import { trainPrice } from '../lib/ov';
+import { carCo2Kg, ovCo2Kg } from '../lib/co2';
 import { clock, duration, euro, formatPlate, one, today, whole } from '../lib/format';
 import { CARD_OPTIONS, type Access, type CardType, type CarResult, type OvTrip } from '../lib/types';
 
@@ -12,6 +13,7 @@ const cardName = (c: CardType | null) => CARD_OPTIONS.find((o) => o.value === c)
 export function Result({ result, ov, ovError, cards, onBack }: Props) {
   const [usage, setUsage] = useState(result.usage);
   const [price, setPrice] = useState(result.price);
+  const [adjusting, setAdjusting] = useState(false);
   const { amount, cost: carCostN } = carCost({ route: result.route, usage, price });
   const { vehicle, route, unit } = result;
   const fuel = vehicle?.fuel ?? 'benzine';
@@ -29,6 +31,8 @@ export function Result({ result, ov, ovError, cards, onBack }: Props) {
   const carMin = route.minutes;
 
   const compare = ov !== null && ovCostN !== null && ovMin !== null;
+  const carCo2 = carCo2Kg(fuel, amount);
+  const ovCo2 = ov ? ovCo2Kg(ov, route.km) : null;
   const carFastest = compare ? carMin <= ovMin : false;
   const carCheapest = compare ? carCostN <= ovCostN : false;
 
@@ -59,14 +63,6 @@ export function Result({ result, ov, ovError, cards, onBack }: Props) {
           <span>{cardNames.length ? `Met ${cardNames.join(' + ')}` : 'Zonder kortingskaart'}</span>
         </div>
       </div>
-
-      <p className="verdict" aria-live="polite">
-        {compare
-          ? verdict(carMin, ovMin, carCostN, ovCostN)
-          : `Met de auto ben je ${duration(carMin)} onderweg en kost de rit ${euro(carCostN)} aan ${
-              unit === 'kWh' ? 'stroom' : 'brandstof'
-            }. Het OV konden we nu niet vergelijken.`}
-      </p>
 
       <div className="results">
         <section className="card mode mode-car" aria-labelledby="auto-title">
@@ -109,15 +105,27 @@ export function Result({ result, ov, ovError, cards, onBack }: Props) {
             </li>
           </ul>
 
-          <details className="adjust">
-            <summary>Verbruik of prijs aanpassen</summary>
-            <div className="adjust-fields">
-              <NumberField id="verbruik" label={`Verbruik (${unit}/100 km)`} value={usage} step={0.1} onChange={setUsage} />
-              <NumberField id="prijs" label={`Prijs (€/${unit})`} value={price} step={0.01} onChange={setPrice} />
-            </div>
-          </details>
-
           <span className="retour">Retour: {euro(carCostN * 2)}</span>
+
+          <div className="card-foot">
+            <button
+              type="button"
+              className="link-action"
+              aria-expanded={adjusting}
+              aria-controls="adjust-fields"
+              onClick={() => setAdjusting((a) => !a)}
+            >
+              {adjusting ? 'Klaar met aanpassen' : 'Verbruik of prijs aanpassen'}
+              <ChevronDown className={adjusting ? 'chevron chevron-open' : 'chevron'} />
+            </button>
+            {adjusting && (
+              <div id="adjust-fields" className="adjust-fields">
+                <NumberField id="verbruik" label={`Verbruik (${unit}/100 km)`} value={usage} step={0.1} onChange={setUsage} />
+                <NumberField id="prijs" label={`Prijs (€/${unit})`} value={price} step={0.01} onChange={setPrice} />
+              </div>
+            )}
+          </div>
+          {ovCo2 && <CardCo2 mode="car" kg={carCo2} other={ovCo2.kg} otherLabel="OV" />}
         </section>
 
         {ov && train && ovCostN !== null && ovMin !== null ? (
@@ -167,13 +175,18 @@ export function Result({ result, ov, ovError, cards, onBack }: Props) {
                 </li>
               )}
             </ul>
-            {ov.train.shareUrl && (
-              <a className="ns-link" href={ov.train.shareUrl} target="_blank" rel="noreferrer">
-                Bekijk deze trein in de NS-reisplanner
-                <span className="visually-hidden"> (opent in nieuw tabblad)</span>
-              </a>
-            )}
             <span className="retour">Retour: ca. {euro(ovCostN * 2)}</span>
+
+            <div className="card-foot">
+              {ov.train.shareUrl && (
+                <a className="link-action" href={ov.train.shareUrl} target="_blank" rel="noreferrer">
+                  Bekijk in de NS-reisplanner
+                  <ExternalIcon />
+                  <span className="visually-hidden"> (opent ns.nl in een nieuw tabblad)</span>
+                </a>
+              )}
+            </div>
+            {ovCo2 && <CardCo2 mode="ov" kg={ovCo2.kg} other={carCo2} otherLabel="auto" />}
           </section>
         ) : (
           <section className="card mode mode-ov pending" aria-labelledby="ov-title">
@@ -192,26 +205,44 @@ export function Result({ result, ov, ovError, cards, onBack }: Props) {
         Treinreis en treinprijs via de NS API (2e klas, OV-chipkaart/OVpay, eerstvolgende trein). Het stuk naar en van
         het station is een schatting: lopen tot ca. 1,2 km, anders bus of tram. Wachttijd op het station telt niet mee.
         Auto: rijtijd via OpenStreetMap zonder actuele files, voertuiggegevens via de RDW, pompprijs via het CBS.
-        Autokosten zijn alleen brandstof.
+        Autokosten zijn alleen brandstof. CO₂ is een schatting voor een enkele reis: auto op basis van het verbruik
+        hierboven en uitstoot uit de uitlaat (1 persoon), OV per reiziger (trein op windstroom, gemiddelde voor bus en
+        tram).
       </p>
     </main>
   );
 }
 
-function verdict(carMin: number, ovMin: number, carCost: number, ovCost: number): string {
-  const carFaster = carMin <= ovMin;
-  const carCheaper = carCost <= ovCost;
-  const t = duration(Math.abs(ovMin - carMin));
-  const c = euro(Math.abs(ovCost - carCost));
-  const sameTime = Math.abs(ovMin - carMin) < 5;
-  const samePrice = Math.abs(ovCost - carCost) < 0.5;
-  if (sameTime && samePrice) return 'Auto en OV ontlopen elkaar nauwelijks. Kies wat je het prettigst vindt.';
-  if (sameTime) return `Even snel, maar ${carCheaper ? 'de auto' : 'het OV'} is ${c} goedkoper.`;
-  if (samePrice) return `Ongeveer even duur, maar ${carFaster ? 'de auto' : 'het OV'} is ${t} sneller.`;
-  if (carFaster && carCheaper) return `Pak de auto: ${t} sneller én ${c} goedkoper.`;
-  if (!carFaster && !carCheaper) return `Pak het OV: ${t} sneller én ${c} goedkoper.`;
-  if (carFaster) return `De auto is ${t} sneller, maar het OV is ${c} goedkoper.`;
-  return `Het OV is ${t} sneller, maar de auto is ${c} goedkoper.`;
+function CardCo2({ mode, kg: value, other, otherLabel }: { mode: 'car' | 'ov'; kg: number; other: number; otherLabel: string }) {
+  const max = Math.max(value, other, 0.001);
+  const cleanest = value < other - 0.05;
+  const extra = value - other;
+  return (
+    <div className={`card-co2 card-co2-${mode}`}>
+      <div className="card-co2-row">
+        <p className="card-co2-figure">
+          <span className="card-co2-label">CO₂-uitstoot</span>
+          <span className="card-co2-value">{kg(value)}</span>
+        </p>
+        {cleanest ? (
+          <span className="badge badge-light">Schoonst</span>
+        ) : (
+          extra > 0.05 && (
+            <span className="card-co2-extra">
+              +{kg(extra)} t.o.v. {otherLabel}
+            </span>
+          )
+        )}
+      </div>
+      <span className="card-co2-track" aria-hidden="true">
+        <span className="card-co2-bar" style={{ width: `${Math.max((value / max) * 100, 2)}%` }} />
+      </span>
+    </div>
+  );
+}
+
+function kg(n: number): string {
+  return `${n < 10 ? one(n) : whole(n)} kg`;
 }
 
 function Badges({ fastest, cheapest }: { fastest: boolean; cheapest: boolean }) {
@@ -253,7 +284,7 @@ function AccessLeg({ access, to }: { access: Access; to: string }) {
 }
 
 function NumberField(props: { id: string; label: string; value: number; step: number; onChange: (n: number) => void }) {
-  const [text, setText] = useState(String(props.value).replace('.', ','));
+  const [text, setText] = useState(props.value.toFixed(props.step < 0.1 ? 2 : 1).replace('.', ','));
   return (
     <div className="field-group">
       <label htmlFor={props.id}>{props.label}</label>

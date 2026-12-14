@@ -371,16 +371,6 @@ select {
   letter-spacing: 0.06em;
   color: var(--text);
 }
-.verdict {
-  margin: 0;
-  padding: 20px 24px;
-  background: var(--text);
-  color: #fff;
-  border-radius: 14px;
-  font-size: 19px;
-  line-height: 1.45;
-  font-weight: 500;
-}
 .results {
   display: flex;
   flex-wrap: wrap;
@@ -447,14 +437,6 @@ select {
 .legs li > span { color: var(--soft); }
 .legs small { display: block; font-size: 13px; color: var(--muted); }
 .legs strong { font-weight: 600; text-align: right; white-space: nowrap; }
-.adjust summary {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  cursor: pointer;
-  font-size: 15px;
-  font-weight: 600;
-}
 .adjust-fields {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -466,14 +448,81 @@ select {
 .pending-text { margin: 0; color: var(--muted); }
 .footnote { margin: 0; font-size: 13px; color: var(--muted); }
 .badges { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-.ns-link {
+
+/* CO₂-band onderaan de kaarten */
+.mode { overflow: hidden; }
+.card-co2 {
+  position: relative;
+  margin: 4px -24px -24px;
+  padding: 40px 24px 22px;
+  background: var(--text);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+/* Witte 'lip' met afgeronde hoeken: de kaart lijkt op de donkere band te liggen. */
+.card-co2::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 16px;
+  background: #fff;
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+.card-co2-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.card-co2-figure { margin: 0; display: flex; flex-direction: column; gap: 2px; }
+.card-co2-label { font-size: 13px; color: #b4b8bf; }
+.card-co2-value {
+  font-family: var(--display);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.card-co2-extra { font-size: 13px; color: #b4b8bf; padding-bottom: 4px; text-align: right; }
+.badge-light { background: #fff; color: var(--text); margin-bottom: 4px; }
+.card-co2-track {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+.card-co2-bar { display: block; height: 100%; border-radius: 3px; }
+.card-co2-car .card-co2-bar { background: #f07a3f; }
+.card-co2-ov .card-co2-bar { background: #7d9cff; }
+
+/* Onderkant van de kaart: acties, altijd net boven de CO₂-band (ook als de kaarten verschillend lang zijn) */
+.card-foot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.link-action {
   align-self: flex-start;
   min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
   display: inline-flex;
   align-items: center;
+  gap: 6px;
+  font: inherit;
   font-size: 15px;
   font-weight: 600;
   color: var(--ov);
-  text-underline-offset: 3px;
+  text-decoration: none;
+  cursor: pointer;
 }
-.ns-link:hover { color: #163a9f; }
+.link-action:hover { color: #163a9f; text-decoration: underline; text-underline-offset: 3px; }
+.chevron { transition: transform 0.15s ease; }
+.chevron-open { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .chevron { transition: none; } }

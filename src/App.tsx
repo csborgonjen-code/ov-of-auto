@@ -3,12 +3,31 @@ import { SearchForm, type FormErrors, type FormState } from './components/Search
 import { Result } from './components/Result';
 import * as api from './lib/api';
 import { buildCarResult } from './lib/car';
+import { formatPlate } from './lib/format';
 import type { Comparison, Place } from './lib/types';
 
 const EMPTY: FormState = { vanText: '', van: null, naarText: '', naar: null, kenteken: '', cards: [] };
 
+// Het laatst gebruikte kenteken blijft alleen in deze browser bewaard (localStorage), niet op een server.
+const PLATE_KEY = 'ov-of-auto:kenteken';
+const loadPlate = () => {
+  try {
+    return localStorage.getItem(PLATE_KEY) ?? '';
+  } catch {
+    return '';
+  }
+};
+const savePlate = (plate: string) => {
+  try {
+    if (plate) localStorage.setItem(PLATE_KEY, plate);
+    else localStorage.removeItem(PLATE_KEY);
+  } catch {
+    /* bv. privémodus: dan onthouden we het gewoon niet */
+  }
+};
+
 export default function App() {
-  const [form, setForm] = useState<FormState>(EMPTY);
+  const [form, setForm] = useState<FormState>(() => ({ ...EMPTY, kenteken: loadPlate() }));
   const [errors, setErrors] = useState<FormErrors>({});
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Comparison | null>(null);
@@ -66,6 +85,8 @@ export default function App() {
       );
       const [route, vehicle, prices, ov] = await Promise.all([api.route(from, to), vehiclePromise, pricesPromise, ovPromise]);
       setResult({ car: buildCarResult(from, to, route, vehicle, prices), ov: ov.trip, ovError: ov.error });
+      // Pas onthouden na een geslaagde vergelijking, dus alleen een kenteken dat de RDW kent. Leeg = vergeten.
+      savePlate(vehicle ? formatPlate(vehicle.kenteken) : '');
     } catch (e) {
       const err = e as Error & { field?: keyof FormErrors };
       setErrors({ [err.field ?? 'form']: err.message });

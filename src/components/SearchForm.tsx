@@ -89,7 +89,7 @@ export function SearchForm({ value, onChange, onSubmit, busy, errors }: Props) {
               />
             </div>
             <span id="kenteken-hint" className={errors.kenteken ? 'field-error' : 'hint'}>
-              {errors.kenteken ?? 'We halen merk, brandstof en verbruik op bij de RDW. Leeg? Dan rekenen we met een gemiddelde auto.'}
+              {errors.kenteken ?? 'We halen merk, brandstof en verbruik op bij de RDW en onthouden je kenteken op dit apparaat. Leeg? Dan rekenen we met een gemiddelde auto.'}
             </span>
           </div>
         </div>

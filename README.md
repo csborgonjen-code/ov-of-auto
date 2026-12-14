@@ -34,6 +34,8 @@ De bestanden in `api/` zijn Vercel serverless functions. Lokaal draait een klein
   Dal Voordeel 40% dal; Altijd Voordeel 40% dal / 20% spits; Dal Vrij gratis dal / 20% spits;
   Weekend Vrij gratis weekend / 40% doordeweeks dal. Feestdagen nog niet meegenomen.
 - Ritten korter dan 5 km hemelsbreed krijgen geen treinadvies.
+- CO₂ (`src/lib/co2.ts`): auto = liters × uitlaatfactor (benzine 2,37, diesel 2,65, LPG 1,66 kg/L;
+  stroom 0,3 kg/kWh), 1 persoon. OV per reizigerskm: trein 5 g, bus/tram 50 g (schattingen).
 - Limiet NS (gratis): 300 verzoeken per 5 minuten. Eén vergelijking kost 2–6 verzoeken.
 
 Antwoorden krijgen een CDN-cache-header, zodat de gratis diensten zo min mogelijk belast worden.
