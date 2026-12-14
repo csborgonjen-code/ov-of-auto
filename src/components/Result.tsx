@@ -1,0 +1,278 @@
+import { useState } from 'react';
+import { ArrowLeft, CarIcon, TrainIcon } from './Icons';
+import { carCost, fuelName } from '../lib/car';
+import { trainPrice } from '../lib/ov';
+import { clock, duration, euro, formatPlate, one, today, whole } from '../lib/format';
+import { CARD_OPTIONS, type Access, type CardType, type CarResult, type OvTrip } from '../lib/types';
+
+type Props = { result: CarResult; ov: OvTrip | null; ovError: string | null; cards: CardType[]; onBack: () => void };
+
+const cardName = (c: CardType | null) => CARD_OPTIONS.find((o) => o.value === c)?.short ?? '';
+
+export function Result({ result, ov, ovError, cards, onBack }: Props) {
+  const [usage, setUsage] = useState(result.usage);
+  const [price, setPrice] = useState(result.price);
+  const { amount, cost: carCostN } = carCost({ route: result.route, usage, price });
+  const { vehicle, route, unit } = result;
+  const fuel = vehicle?.fuel ?? 'benzine';
+  const cardNames = cards.map(cardName).filter(Boolean);
+
+  const vehicleLabel = vehicle
+    ? [vehicle.merk, vehicle.model].filter(Boolean).join(' ') + (vehicle.bouwjaar ? ` (${vehicle.bouwjaar})` : '')
+    : 'Gemiddelde benzineauto';
+
+  // OV-totalen
+  const train = ov ? trainPrice(ov, cards) : null;
+  const localCost = ov ? ov.firstMile.cost + ov.lastMile.cost : 0;
+  const ovCostN = ov && train ? train.price + localCost : null;
+  const ovMin = ov ? ov.firstMile.minutes + ov.train.minutes + ov.lastMile.minutes : null;
+  const carMin = route.minutes;
+
+  const compare = ov !== null && ovCostN !== null && ovMin !== null;
+  const carFastest = compare ? carMin <= ovMin : false;
+  const carCheapest = compare ? carCostN <= ovCostN : false;
+
+  return (
+    <main className="stack-24">
+      <div className="stack-10">
+        <button type="button" className="btn-tertiary back" onClick={onBack}>
+          <ArrowLeft />
+          Route aanpassen
+        </button>
+        <h1 className="route-title">
+          <span>{result.from.label}</span>
+          <span className="arrow" aria-label="naar">
+            →
+          </span>
+          <span>{result.to.label}</span>
+        </h1>
+        <div className="meta">
+          <span>
+            Vandaag, {today()}
+            {ov?.train.departure ? ` · trein om ${clock(ov.train.departure)}` : ''} · enkele reis
+          </span>
+          {vehicle && (
+            <span className="plate-chip" aria-label={`Kenteken ${vehicle.kenteken}`}>
+              {formatPlate(vehicle.kenteken)}
+            </span>
+          )}
+          <span>{cardNames.length ? `Met ${cardNames.join(' + ')}` : 'Zonder kortingskaart'}</span>
+        </div>
+      </div>
+
+      <p className="verdict" aria-live="polite">
+        {compare
+          ? verdict(carMin, ovMin, carCostN, ovCostN)
+          : `Met de auto ben je ${duration(carMin)} onderweg en kost de rit ${euro(carCostN)} aan ${
+              unit === 'kWh' ? 'stroom' : 'brandstof'
+            }. Het OV konden we nu niet vergelijken.`}
+      </p>
+
+      <div className="results">
+        <section className="card mode mode-car" aria-labelledby="auto-title">
+          <div className="mode-head">
+            <h2 id="auto-title">
+              <CarIcon />
+              Auto
+            </h2>
+            <Badges fastest={carFastest} cheapest={carCheapest} />
+          </div>
+          <Figures time={duration(carMin)} cost={euro(carCostN)} />
+          <ul className="legs">
+            <li>
+              <span>{route.roads.length ? `Route via ${joinNl(route.roads)}` : 'Route'}</span>
+              <strong>{whole(route.km)} km</strong>
+            </li>
+            <li>
+              <span>
+                {vehicleLabel}
+                <small>{result.usageNote}</small>
+              </span>
+              <strong>
+                {one(usage)} {unit}/100 km
+              </strong>
+            </li>
+            <li>
+              <span>{unit === 'kWh' ? 'Stroom' : 'Brandstof'}</span>
+              <strong>
+                {one(amount)} {unit}
+              </strong>
+            </li>
+            <li>
+              <span>
+                {fuelName(fuel)}
+                <small>{result.priceNote}</small>
+              </span>
+              <strong>
+                {euro(price)}/{unit}
+              </strong>
+            </li>
+          </ul>
+
+          <details className="adjust">
+            <summary>Verbruik of prijs aanpassen</summary>
+            <div className="adjust-fields">
+              <NumberField id="verbruik" label={`Verbruik (${unit}/100 km)`} value={usage} step={0.1} onChange={setUsage} />
+              <NumberField id="prijs" label={`Prijs (€/${unit})`} value={price} step={0.01} onChange={setPrice} />
+            </div>
+          </details>
+
+          <span className="retour">Retour: {euro(carCostN * 2)}</span>
+        </section>
+
+        {ov && train && ovCostN !== null && ovMin !== null ? (
+          <section className="card mode mode-ov" aria-labelledby="ov-title">
+            <div className="mode-head">
+              <h2 id="ov-title">
+                <TrainIcon />
+                OV
+              </h2>
+              <Badges fastest={compare && !carFastest} cheapest={compare && !carCheapest} />
+            </div>
+            <Figures time={duration(ovMin)} cost={euro(ovCostN)} />
+            <ul className="legs">
+              <AccessLeg access={ov.firstMile} to={ov.fromStation.name} />
+              {ov.train.legs.map((l, i) => (
+                <li key={i}>
+                  <span>
+                    {l.kind === 'lopen' ? l.name : `${l.name} naar ${l.to}`}
+                    {l.departure && l.arrival && l.kind !== 'lopen' && (
+                      <small>
+                        {clock(l.departure)}–{clock(l.arrival)}
+                        {l.track ? ` · spoor ${l.track}` : ''}
+                      </small>
+                    )}
+                  </span>
+                  <strong>{duration(l.minutes)}</strong>
+                </li>
+              ))}
+              <AccessLeg access={ov.lastMile} to={result.to.label} />
+              <li>
+                <span>
+                  {train.card ? `Trein (${cardName(train.card)}, ${train.label})` : 'Trein (vol tarief)'}
+                  <small>
+                    {train.peak ? 'Spits' : 'Daluren'}
+                    {train.card && train.price < train.full ? ` · normaal ${euro(train.full)}` : ''}
+                  </small>
+                </span>
+                <strong>{euro(train.price)}</strong>
+              </li>
+              {localCost > 0 && (
+                <li>
+                  <span>
+                    Bus en tram
+                    <small>Schatting met OV-chipkaarttarief</small>
+                  </span>
+                  <strong>{euro(localCost)}</strong>
+                </li>
+              )}
+            </ul>
+            {ov.train.shareUrl && (
+              <a className="ns-link" href={ov.train.shareUrl} target="_blank" rel="noreferrer">
+                Bekijk deze trein in de NS-reisplanner
+                <span className="visually-hidden"> (opent in nieuw tabblad)</span>
+              </a>
+            )}
+            <span className="retour">Retour: ca. {euro(ovCostN * 2)}</span>
+          </section>
+        ) : (
+          <section className="card mode mode-ov pending" aria-labelledby="ov-title">
+            <div className="mode-head">
+              <h2 id="ov-title">
+                <TrainIcon />
+                OV
+              </h2>
+            </div>
+            <p className="pending-text">{ovError ?? 'Geen prijsinformatie beschikbaar voor deze treinreis.'}</p>
+          </section>
+        )}
+      </div>
+
+      <p className="footnote">
+        Treinreis en treinprijs via de NS API (2e klas, OV-chipkaart/OVpay, eerstvolgende trein). Het stuk naar en van
+        het station is een schatting: lopen tot ca. 1,2 km, anders bus of tram. Wachttijd op het station telt niet mee.
+        Auto: rijtijd via OpenStreetMap zonder actuele files, voertuiggegevens via de RDW, pompprijs via het CBS.
+        Autokosten zijn alleen brandstof.
+      </p>
+    </main>
+  );
+}
+
+function verdict(carMin: number, ovMin: number, carCost: number, ovCost: number): string {
+  const carFaster = carMin <= ovMin;
+  const carCheaper = carCost <= ovCost;
+  const t = duration(Math.abs(ovMin - carMin));
+  const c = euro(Math.abs(ovCost - carCost));
+  const sameTime = Math.abs(ovMin - carMin) < 5;
+  const samePrice = Math.abs(ovCost - carCost) < 0.5;
+  if (sameTime && samePrice) return 'Auto en OV ontlopen elkaar nauwelijks. Kies wat je het prettigst vindt.';
+  if (sameTime) return `Even snel, maar ${carCheaper ? 'de auto' : 'het OV'} is ${c} goedkoper.`;
+  if (samePrice) return `Ongeveer even duur, maar ${carFaster ? 'de auto' : 'het OV'} is ${t} sneller.`;
+  if (carFaster && carCheaper) return `Pak de auto: ${t} sneller én ${c} goedkoper.`;
+  if (!carFaster && !carCheaper) return `Pak het OV: ${t} sneller én ${c} goedkoper.`;
+  if (carFaster) return `De auto is ${t} sneller, maar het OV is ${c} goedkoper.`;
+  return `Het OV is ${t} sneller, maar de auto is ${c} goedkoper.`;
+}
+
+function Badges({ fastest, cheapest }: { fastest: boolean; cheapest: boolean }) {
+  if (!fastest && !cheapest) return null;
+  return (
+    <div className="badges">
+      {fastest && <span className="badge">Snelst</span>}
+      {cheapest && <span className="badge">Goedkoopst</span>}
+    </div>
+  );
+}
+
+function Figures({ time, cost }: { time: string; cost: string }) {
+  return (
+    <div className="figures">
+      <div>
+        <span className="figure-label">Reistijd</span>
+        <span className="figure">{time}</span>
+      </div>
+      <div>
+        <span className="figure-label">Kosten</span>
+        <span className="figure">{cost}</span>
+      </div>
+    </div>
+  );
+}
+
+function AccessLeg({ access, to }: { access: Access; to: string }) {
+  if (access.minutes < 1) return null;
+  return (
+    <li>
+      <span>
+        {access.mode === 'lopen' ? 'Lopen' : 'Bus of tram'} naar {to}
+        <small>Schatting, ca. {one(access.km)} km</small>
+      </span>
+      <strong>{duration(access.minutes)}</strong>
+    </li>
+  );
+}
+
+function NumberField(props: { id: string; label: string; value: number; step: number; onChange: (n: number) => void }) {
+  const [text, setText] = useState(String(props.value).replace('.', ','));
+  return (
+    <div className="field-group">
+      <label htmlFor={props.id}>{props.label}</label>
+      <input
+        id={props.id}
+        className="field field-sm"
+        type="text"
+        inputMode="decimal"
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+          const n = Number(e.target.value.replace(',', '.'));
+          if (Number.isFinite(n) && n > 0) props.onChange(n);
+        }}
+      />
+    </div>
+  );
+}
+
+function joinNl(items: string[]) {
+  return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} en ${items.at(-1)}`;
+}
