@@ -230,6 +230,27 @@ select {
 .combo-label { display: block; font-weight: 500; }
 .combo-sub { display: block; font-size: 13px; color: var(--muted); }
 
+/* Wisselknop: zit in de ruimte tussen Van en Naar; het klikvlak is 44px */
+.swap-wrap { position: relative; }
+.btn-swap {
+  position: absolute;
+  top: -12px;
+  right: 0;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--field-border);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--text);
+  cursor: pointer;
+}
+.btn-swap::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; }
+.btn-swap:hover { background: var(--hover); }
+
 /* Kenteken */
 .plate {
   display: flex;

@@ -4,34 +4,28 @@ import { Result } from './components/Result';
 import * as api from './lib/api';
 import { buildCarResult } from './lib/car';
 import { formatPlate } from './lib/format';
+import { loadCards, loadPlate, loadRoute, saveCards, savePlate, saveRoute } from './lib/remember';
 import type { Comparison, Place } from './lib/types';
 
-const EMPTY: FormState = { vanText: '', van: null, naarText: '', naar: null, kenteken: '', cards: [] };
-
-// Het laatst gebruikte kenteken blijft alleen in deze browser bewaard (localStorage), niet op een server.
-const PLATE_KEY = 'ov-of-auto:kenteken';
-const loadPlate = () => {
-  try {
-    return localStorage.getItem(PLATE_KEY) ?? '';
-  } catch {
-    return '';
-  }
-};
-const savePlate = (plate: string) => {
-  try {
-    if (plate) localStorage.setItem(PLATE_KEY, plate);
-    else localStorage.removeItem(PLATE_KEY);
-  } catch {
-    /* bv. privémodus: dan onthouden we het gewoon niet */
-  }
-};
+const initialForm = (): FormState => ({
+  vanText: '',
+  van: null,
+  naarText: '',
+  naar: null,
+  ...loadRoute(),
+  kenteken: loadPlate(),
+  cards: loadCards().map((type, i) => ({ id: i + 1, type })),
+});
 
 export default function App() {
-  const [form, setForm] = useState<FormState>(() => ({ ...EMPTY, kenteken: loadPlate() }));
+  const [form, setForm] = useState<FormState>(initialForm);
   const [errors, setErrors] = useState<FormErrors>({});
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Comparison | null>(null);
   const mainRef = useRef<HTMLDivElement>(null);
+
+  // Kaarten meteen onthouden, zodat ook een verwijderde kaart echt weg is.
+  useEffect(() => saveCards(form.cards.map((c) => c.type)), [form.cards]);
 
   // Na schermwissel: focus naar de bovenkant zodat schermlezers de nieuwe inhoud oppakken.
   const firstRender = useRef(true);
@@ -87,6 +81,7 @@ export default function App() {
       setResult({ car: buildCarResult(from, to, route, vehicle, prices), ov: ov.trip, ovError: ov.error });
       // Pas onthouden na een geslaagde vergelijking, dus alleen een kenteken dat de RDW kent. Leeg = vergeten.
       savePlate(vehicle ? formatPlate(vehicle.kenteken) : '');
+      saveRoute({ van: from, vanText: form.vanText, naar: to, naarText: form.naarText });
     } catch (e) {
       const err = e as Error & { field?: keyof FormErrors };
       setErrors({ [err.field ?? 'form']: err.message });

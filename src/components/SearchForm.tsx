@@ -1,5 +1,5 @@
 import { PlaceInput } from './PlaceInput';
-import { ArrowRight, CloseIcon, PlusIcon } from './Icons';
+import { ArrowRight, CloseIcon, PlusIcon, SwapIcon } from './Icons';
 import { formatPlate } from '../lib/format';
 import { CARD_OPTIONS, type CardType, type Place } from '../lib/types';
 
@@ -56,14 +56,25 @@ export function SearchForm({ value, onChange, onSubmit, busy, errors }: Props) {
             onSelect={(p) => set({ van: p, vanText: p.sub ? `${p.label}, ${p.sub.split(',').pop()?.trim()}` : p.label })}
             invalid={errors.van}
           />
-          <PlaceInput
-            id="naar"
-            label="Naar"
-            text={value.naarText}
-            onTextChange={(t) => set({ naarText: t, naar: null })}
-            onSelect={(p) => set({ naar: p, naarText: p.sub ? `${p.label}, ${p.sub.split(',').pop()?.trim()}` : p.label })}
-            invalid={errors.naar}
-          />
+          <div className="swap-wrap">
+            <button
+              type="button"
+              className="btn-swap"
+              aria-label="Wissel van en naar"
+              title="Wissel van en naar"
+              onClick={() => set({ van: value.naar, vanText: value.naarText, naar: value.van, naarText: value.vanText })}
+            >
+              <SwapIcon />
+            </button>
+            <PlaceInput
+              id="naar"
+              label="Naar"
+              text={value.naarText}
+              onTextChange={(t) => set({ naarText: t, naar: null })}
+              onSelect={(p) => set({ naar: p, naarText: p.sub ? `${p.label}, ${p.sub.split(',').pop()?.trim()}` : p.label })}
+              invalid={errors.naar}
+            />
+          </div>
 
           <div className="field-group">
             <label htmlFor="kenteken">Kenteken</label>
@@ -89,7 +100,7 @@ export function SearchForm({ value, onChange, onSubmit, busy, errors }: Props) {
               />
             </div>
             <span id="kenteken-hint" className={errors.kenteken ? 'field-error' : 'hint'}>
-              {errors.kenteken ?? 'We halen merk, brandstof en verbruik op bij de RDW en onthouden je kenteken op dit apparaat. Leeg? Dan rekenen we met een gemiddelde auto.'}
+              {errors.kenteken ?? 'We halen merk, brandstof en verbruik op bij de RDW. Leeg? Dan rekenen we met een gemiddelde auto.'}
             </span>
           </div>
         </div>
@@ -151,6 +162,7 @@ export function SearchForm({ value, onChange, onSubmit, busy, errors }: Props) {
             {!busy && <ArrowRight />}
           </button>
         </div>
+        <span className="hint">We onthouden je route, kenteken en kortingskaarten alleen op dit apparaat.</span>
       </form>
     </main>
   );

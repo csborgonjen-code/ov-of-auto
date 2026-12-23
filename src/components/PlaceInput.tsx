@@ -22,15 +22,19 @@ export function PlaceInput({ id, label, text, onTextChange, onSelect, invalid }:
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [loading, setLoading] = useState(false);
-  const skipNext = useRef(false);
+  const typed = useRef(false);
   const dismissed = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (skipNext.current) {
-      skipNext.current = false;
+    // Alleen zoeken na typen, niet als de tekst van buiten komt (keuze, wisselknop, vorige keer).
+    if (!typed.current) {
+      setResults([]);
+      setOpen(false);
+      setLoading(false);
       return;
     }
+    typed.current = false;
     const q = text.trim();
     if (q.length < 3) {
       setResults([]);
@@ -59,8 +63,6 @@ export function PlaceInput({ id, label, text, onTextChange, onSelect, invalid }:
   }, [text]);
 
   function choose(p: Place) {
-    // De ouder zet de tekst op het gekozen label; die wijziging hoeft geen nieuwe zoekvraag.
-    skipNext.current = true;
     onSelect(p);
     setOpen(false);
   }
@@ -105,6 +107,7 @@ export function PlaceInput({ id, label, text, onTextChange, onSelect, invalid }:
           ref={inputRef}
           onChange={(e) => {
             dismissed.current = false;
+            typed.current = true;
             onTextChange(e.target.value);
           }}
           onKeyDown={onKeyDown}

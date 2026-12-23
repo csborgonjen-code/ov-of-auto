@@ -31,6 +31,11 @@ export const ArrowLeft = ({ size }: P) => (
     <path d="M19 12H5M11 6l-6 6 6 6" />
   </svg>
 );
+export const SwapIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <path d="M8 20V4M4 8l4-4 4 4M16 4v16M12 16l4 4 4-4" />
+  </svg>
+);
 export const CarIcon = ({ size = 22 }: P) => (
   <svg {...base(size)} strokeWidth={2}>
     <path d="M5 17h14M3 17v-4l2-5h14l2 5v4" />
