@@ -29,6 +29,7 @@ export function Result({ result, ov, ovError, cards, onBack }: Props) {
   const ovCostN = ov && train ? train.price + localCost : null;
   const ovMin = ov ? ov.firstMile.minutes + ov.train.minutes + ov.lastMile.minutes : null;
   const carMin = route.minutes;
+  const delay = Math.round(route.delayMinutes ?? 0);
 
   const compare = ov !== null && ovCostN !== null && ovMin !== null;
   const carCo2 = carCo2Kg(fuel, amount);
@@ -79,6 +80,15 @@ export function Result({ result, ov, ovError, cards, onBack }: Props) {
               <span>{route.roads.length ? `Route via ${joinNl(route.roads)}` : 'Route'}</span>
               <strong>{whole(route.km)} km</strong>
             </li>
+            {route.delayMinutes !== null && (
+              <li>
+                <span>
+                  Verkeer nu
+                  <small>{delay > 0 ? 'Extra tijd door drukte, zit in de reistijd' : 'Geen vertraging'}</small>
+                </span>
+                <strong className={delay > 0 ? 'delay' : undefined}>+{delay} min</strong>
+              </li>
+            )}
             <li>
               <span>
                 {vehicleLabel}
@@ -204,7 +214,11 @@ export function Result({ result, ov, ovError, cards, onBack }: Props) {
       <p className="footnote">
         Treinreis en treinprijs via de NS API (2e klas, OV-chipkaart/OVpay, eerstvolgende trein). Het stuk naar en van
         het station is een schatting: lopen tot ca. 1,2 km, anders bus of tram. Wachttijd op het station telt niet mee.
-        Auto: rijtijd via OpenStreetMap zonder actuele files, voertuiggegevens via de RDW, pompprijs via het CBS.
+        Auto:{' '}
+        {route.delayMinutes !== null
+          ? `rijtijd met het verkeer van dit moment (${route.credit ?? '©TomTom'})`
+          : 'rijtijd via OpenStreetMap zonder actuele files'}
+        , voertuiggegevens via de RDW, pompprijs via het CBS.
         Autokosten zijn alleen brandstof. CO₂ is een schatting voor een enkele reis: auto op basis van het verbruik
         hierboven en uitstoot uit de uitlaat (1 persoon), OV per reiziger (trein op windstroom, gemiddelde voor bus en
         tram).

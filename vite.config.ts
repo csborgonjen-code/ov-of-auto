@@ -42,6 +42,6 @@ function localApi(): Plugin {
 export default defineConfig(({ mode }) => {
   // Geheime keys (zonder VITE_-prefix) uit .env.local alleen beschikbaar maken voor de
   // serverfuncties via process.env, zoals Vercel dat ook doet. Ze komen nooit in de bundle.
-  for (const [k, v] of Object.entries(loadEnv(mode, import.meta.dirname, 'NS_'))) process.env[k] ??= v;
+  for (const [k, v] of Object.entries(loadEnv(mode, import.meta.dirname, ['NS_', 'TOMTOM_']))) process.env[k] ??= v;
   return { plugins: [react(), localApi()] };
 });

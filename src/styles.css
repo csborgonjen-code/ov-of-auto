@@ -437,6 +437,7 @@ select {
 .legs li > span { color: var(--soft); }
 .legs small { display: block; font-size: 13px; color: var(--muted); }
 .legs strong { font-weight: 600; text-align: right; white-space: nowrap; }
+.legs .delay { color: var(--error); }
 .adjust-fields {
   display: grid;
   grid-template-columns: 1fr 1fr;

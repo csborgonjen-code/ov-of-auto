@@ -14,7 +14,16 @@ export type Vehicle = {
   hybrid: boolean;
 };
 
-export type RouteInfo = { km: number; minutes: number; roads: string[] };
+export type RouteInfo = {
+  km: number;
+  /** Rijtijd, inclusief het verkeer van dit moment als dat bekend is */
+  minutes: number;
+  roads: string[];
+  /** Extra minuten door verkeer; null als er geen verkeersinformatie is */
+  delayMinutes: number | null;
+  /** Bronvermelding van de routedienst */
+  credit: string | null;
+};
 
 export type FuelPrices = { date: string; benzine: number; diesel: number | null; lpg: number | null };
 

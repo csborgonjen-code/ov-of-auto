@@ -30,12 +30,12 @@ export function SearchForm({ value, onChange, onSubmit, busy, errors }: Props) {
     <main className="stack-32">
       <div className="stack-12">
         <h1 className="hero" tabIndex={-1}>
-          Trein of auto?
+          Met de auto{' '}
           <br />
-          Reken het even uit.
+          of met het OV?
         </h1>
         <p className="lede">
-          Vul je route en kenteken in. Je ziet direct wat sneller is en wat goedkoper, inclusief je kortingskaart.
+          Vergelijk auto en OV op tijd, kosten en CO₂. Wat het zwaarst weegt, bepaal je zelf.
         </p>
       </div>
 

@@ -3,9 +3,10 @@
 
 export const USER_AGENT = 'ov-of-auto/0.1 (+https://github.com/csborgonjen-code/Portfolio)';
 
-export function json(data: unknown, init: { status?: number; maxAge?: number } = {}): Response {
+export function json(data: unknown, init: { status?: number; maxAge?: number; noStore?: boolean } = {}): Response {
   const headers: Record<string, string> = { 'content-type': 'application/json; charset=utf-8' };
-  if (init.maxAge && (init.status ?? 200) < 400) {
+  if (init.noStore) headers['cache-control'] = 'no-store';
+  else if (init.maxAge && (init.status ?? 200) < 400) {
     // CDN-cache op Vercel; scheelt verzoeken aan de gratis open-data-diensten.
     headers['cache-control'] = `public, s-maxage=${init.maxAge}, stale-while-revalidate=${init.maxAge}`;
   }
